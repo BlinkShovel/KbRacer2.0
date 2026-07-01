@@ -1,0 +1,223 @@
+/**
+ * 统计控制器
+ * 总览、排名、对比、分布等聚合统计
+ */
+
+const LapRecord = require('../models/LapRecord');
+const Track = require('../models/Track');
+const { success, error } = require('../utils/response');
+
+/**
+ * GET /api/stats/overview
+ * 总览数据（需认证）
+ * 返回赛道数、记录数、车型数(distinct carName)、最近记录
+ */
+const getOverview = async (req, res, next) => {
+  try {
+    const [trackCount, recordCount, carNames, latestRecord] = await Promise.all([
+      Track.countDocuments({ isActive: true }),
+      LapRecord.countDocuments({ isPublished: true }),
+      LapRecord.distinct('carName', { isPublished: true }),
+      LapRecord.findOne({ isPublished: true })
+        .sort({ createdAt: -1 })
+        .populate('trackId', 'name')
+        .select('carName trackId createdAt'),
+    ]);
+
+    // 最近导入次数（最近7天）
+    const sevenDaysAgo = new Date();
+    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+    const recentImports = await LapRecord.countDocuments({
+      isPublished: true,
+      createdAt: { $gte: sevenDaysAgo },
+    });
+
+    return success(res, {
+      trackCount,
+      recordCount,
+      carCount: carNames.length,
+      latestRecord: latestRecord ? {
+        carName: latestRecord.carName,
+        trackName: latestRecord.trackId?.name || '未知赛道',
+        createdAt: latestRecord.createdAt,
+      } : null,
+      recentImports,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/stats/ranking/:trackId
+ * 某赛道圈速排名（公开）
+ * 支持 top 和 category 参数
+ */
+const getRanking = async (req, res, next) => {
+  try {
+    const { trackId } = req.params;
+    const top = parseInt(req.query.top, 10) || 10;
+    const { category } = req.query;
+
+    // 验证赛道存在
+    const track = await Track.findById(trackId);
+    if (!track) {
+      return error(res, 404, '赛道不存在');
+    }
+
+    const query = { trackId, isPublished: true };
+    if (category) {
+      query.carCategory = category;
+    }
+
+    const records = await LapRecord.find(query)
+      .sort({ lapTimeSeconds: 1, createdAt: 1 })
+      .limit(top)
+      .select('rank carName lapTime lapTimeSeconds horsepower price modLevel carCategory');
+
+    return success(res, {
+      track: {
+        _id: track._id,
+        name: track.name,
+        slug: track.slug,
+      },
+      top,
+      category: category || null,
+      records,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/stats/compare
+ * 多赛道/多车型对比数据（公开）
+ * 通过 ids 参数查询多条记录
+ */
+const getCompare = async (req, res, next) => {
+  try {
+    const { ids } = req.query;
+    if (!ids) {
+      return error(res, 400, '请提供记录ID列表(ids参数，逗号分隔)');
+    }
+
+    const idArray = ids.split(',').map((id) => id.trim()).filter(Boolean);
+    if (idArray.length === 0) {
+      return error(res, 400, '记录ID列表不能为空');
+    }
+
+    const records = await LapRecord.find({ _id: { $in: idArray } })
+      .populate('trackId', 'name slug location');
+
+    // 按赛道分组
+    const grouped = {};
+    records.forEach((record) => {
+      const trackKey = record.trackId?._id?.toString() || 'unknown';
+      if (!grouped[trackKey]) {
+        grouped[trackKey] = {
+          track: record.trackId,
+          records: [],
+        };
+      }
+      grouped[trackKey].records.push(record);
+    });
+
+    return success(res, {
+      total: records.length,
+      comparison: Object.values(grouped),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/stats/distribution
+ * 圈速/马力分布聚合统计（需认证）
+ */
+const getDistribution = async (req, res, next) => {
+  try {
+    const { trackId } = req.query;
+
+    const matchStage = { isPublished: true };
+    if (trackId) {
+      matchStage.trackId = Track.ObjectId.isValid(trackId) ? new require('mongoose').Types.ObjectId(trackId) : trackId;
+    }
+
+    // 圈速分布（按10秒区间分组）
+    const lapTimeDistribution = await LapRecord.aggregate([
+      { $match: matchStage },
+      {
+        $bucket: {
+          groupBy: '$lapTimeSeconds',
+          boundaries: [0, 50, 60, 70, 80, 90, 100, 120, 150, 200, 300],
+          default: '200+',
+          output: {
+            count: { $sum: 1 },
+            avgLapTime: { $avg: '$lapTimeSeconds' },
+          },
+        },
+      },
+    ]);
+
+    // 马力分布（按100Ps区间分组）
+    const horsepowerDistribution = await LapRecord.aggregate([
+      { $match: matchStage },
+      {
+        $bucket: {
+          groupBy: '$horsepower',
+          boundaries: [0, 100, 200, 300, 400, 500, 600, 700, 1000],
+          default: '1000+',
+          output: {
+            count: { $sum: 1 },
+            avgHorsepower: { $avg: '$horsepower' },
+          },
+        },
+      },
+    ]);
+
+    // 售价分布
+    const priceDistribution = await LapRecord.aggregate([
+      { $match: { ...matchStage, price: { $ne: null } } },
+      {
+        $bucket: {
+          groupBy: '$price',
+          boundaries: [0, 10, 20, 30, 50, 80, 100, 150, 200, 300, 500, 1000],
+          default: '1000+',
+          output: {
+            count: { $sum: 1 },
+            avgPrice: { $avg: '$price' },
+          },
+        },
+      },
+    ]);
+
+    // 动力类型分布
+    const fuelTypeDistribution = await LapRecord.aggregate([
+      { $match: matchStage },
+      {
+        $group: {
+          _id: '$fuelType',
+          count: { $sum: 1 },
+        },
+      },
+    ]);
+
+    return success(res, {
+      lapTimeDistribution,
+      horsepowerDistribution,
+      priceDistribution,
+      fuelTypeDistribution,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+module.exports = {
+  getOverview,
+  getRanking,
+  getCompare,
+  getDistribution,
+};
