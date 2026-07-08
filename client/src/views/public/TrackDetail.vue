@@ -14,6 +14,15 @@
         </div>
         <div class="kb-filters-inline">
           <input v-model="keyword" class="kb-search" placeholder="搜索车型" @input="debouncedFetch" />
+          <select v-model="levelValue" class="kb-select" @change="debouncedFetch">
+            <option value="">级别</option>
+            <template v-for="g in CAR_LEVEL_GROUPS" :key="g.label || g.value">
+              <optgroup v-if="g.options" :label="g.label">
+                <option v-for="o in g.options" :key="o.value" :value="o.value">{{ o.label }}</option>
+              </optgroup>
+              <option v-else :value="g.value">{{ g.label }}</option>
+            </template>
+          </select>
           <template v-for="f in allFilters" :key="f.key">
             <select v-model="filterValues[f.fieldKey]" class="kb-select" @change="debouncedFetch">
               <option value="">{{ f.label }}</option>
@@ -225,6 +234,7 @@ import { trackApi } from '@/api/track'
 import { recordApi } from '@/api/record'
 import { columnApi } from '@/api/column'
 import { formatLapTime } from '@/utils/format'
+import { CAR_LEVEL_GROUPS, matchLevel } from '@/utils/carLevel'
 
 const loading = ref(false)
 const trackList = ref([])
@@ -234,6 +244,7 @@ const columnConfig = ref({ fields: [], filters: [] })
 const allRecords = ref([]) // 全量原始数据
 const keyword = ref('')
 const filterValues = ref({})
+const levelValue = ref('') // 级别分组联动筛选
 const sortBy = ref('lapTimeSeconds')
 const sortOrder = ref('asc')
 const guideVisible = ref(false)
@@ -263,11 +274,11 @@ const allFilters = computed(() => {
     const allVals = [...new Set([...configOpts, ...dataVals])].sort()
     const options = allVals.map(v => ({ label: v, value: v }))
     return { ...f, options }
-  }).filter(f => f.options.length > 0)
+  }).filter(f => f.options.length > 0 && !['carCategory', 'carSubCategory'].includes(f.fieldKey))
 })
 
 const hasActiveFilters = computed(() => {
-  return keyword.value || Object.values(filterValues.value).some(v => v)
+  return keyword.value || levelValue.value || Object.values(filterValues.value).some(v => v)
 })
 
 /**
@@ -293,6 +304,11 @@ const tableData = computed(() => {
   for (const [key, val] of Object.entries(filters)) {
     if (!val) continue
     data = data.filter(r => String(r[key]) === String(val))
+  }
+
+  // 级别分组联动筛选
+  if (levelValue.value) {
+    data = data.filter(r => matchLevel(r, levelValue.value))
   }
 
   // 排序
@@ -402,6 +418,7 @@ function debouncedFetch() {
 
 function resetFilters() {
   keyword.value = ''
+  levelValue.value = ''
   const init = {}
   allFilters.value.forEach(f => { init[f.fieldKey] = '' })
   filterValues.value = init
@@ -412,6 +429,7 @@ function handleTabClick(id) {
   currentTrack.value = trackList.value.find(t => t._id === id) || null
   filterValues.value = {}
   keyword.value = ''
+  levelValue.value = ''
   sortBy.value = 'lapTimeSeconds'
   sortOrder.value = 'asc'
   clearPins()
@@ -683,6 +701,9 @@ onMounted(async () => {
 .kb-row-top {
   --kb-row-bg: #b76e79;
 }
+.kb-row-top:hover {
+  filter: brightness(0.8);
+}
 /* 表格行 - 普通 (珊瑚红) */
 .kb-row-normal {
   --kb-row-bg: #d4636a;
@@ -696,7 +717,7 @@ onMounted(async () => {
   padding: 10px 14px;
   color: #fff;
   background-color: var(--kb-row-bg, #d4636a);
-  border: 1px solid rgba(255,255,255,0.15);
+  border: 1px solid rgba(255,255,255,1);
   font-size: 14px;
   transition: filter 0.15s;
 }
@@ -706,7 +727,21 @@ onMounted(async () => {
 }
 /* colorRules 生效时：圈速列整体变暗 */
 .kb-table tr[style] td.kb-cell-lap {
-  filter: brightness(0.7);
+  /* filter: brightness(0.7); */
+  position: relative;
+  z-index: 1;
+}
+.kb-table tr[style] td.kb-cell-lap::after {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: rgba(255,255,255,0.2);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
 }
 .kb-table tbody tr:hover td {
   filter: brightness(1.1) !important;

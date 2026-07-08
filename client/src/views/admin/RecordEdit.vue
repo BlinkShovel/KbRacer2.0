@@ -100,17 +100,12 @@
         <el-col :span="8">
           <el-form-item label="级别" prop="carCategory">
             <el-select v-model="form.carCategory" placeholder="选择级别" clearable style="width: 100%">
-              <el-option label="轿车" value="轿车" />
-              <el-option label="SUV" value="SUV" />
-              <el-option label="MPV" value="MPV" />
-              <el-option label="跑车" value="跑车" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="8">
-          <el-form-item label="子分类" prop="carSubCategory">
-            <el-select v-model="form.carSubCategory" placeholder="选择子分类" clearable style="width: 100%">
-              <el-option v-for="opt in subCategoryOptions" :key="opt" :label="opt" :value="opt" />
+              <template v-for="g in CAR_LEVEL_GROUPS" :key="g.label || g.value">
+                <el-option-group v-if="g.options" :label="g.label">
+                  <el-option v-for="o in g.options" :key="o.value" :label="o.label" :value="o.value" />
+                </el-option-group>
+                <el-option v-else :label="g.label" :value="g.value" />
+              </template>
             </el-select>
           </el-form-item>
         </el-col>
@@ -211,6 +206,7 @@ import { trackApi } from '@/api/track'
 import { uploadApi } from '@/api/upload'
 import { countryApi } from '@/api/country'
 import { formatLapTime } from '@/utils/format'
+import { CAR_LEVEL_GROUPS } from '@/utils/carLevel'
 import PageHeader from '@/components/common/PageHeader.vue'
 
 const router = useRouter()
@@ -255,12 +251,6 @@ const rules = {
   carName: [{ required: true, message: '车型名称不能为空', trigger: 'blur' }],
   lapTimeSeconds: [{ required: true, message: '圈速不能为空', trigger: 'blur' }]
 }
-
-const subCategoryOptions = computed(() => {
-  if (form.carCategory === '轿车') return ['A00级', 'A0级', 'A级', 'B级', 'C级']
-  if (form.carCategory === 'SUV') return ['小型', '紧凑型', '中型', '中大型', '大型']
-  return []
-})
 
 async function fetchTracks() {
   try {
