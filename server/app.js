@@ -11,6 +11,7 @@ const config = require('./src/config');
 const connectDB = require('./src/config/database');
 const routes = require('./src/routes');
 const errorHandler = require('./src/middleware/errorHandler');
+const visitTracker = require('./src/middleware/visitTracker');
 
 const app = express();
 
@@ -31,6 +32,7 @@ if (!fs.existsSync(uploadDir)) {
 app.use('/uploads', express.static(path.resolve(uploadDir)));
 
 // 注册路由
+app.use('/api', visitTracker);
 app.use('/api', routes);
 
 // 健康检查

@@ -2,6 +2,22 @@
   <div class="page" v-loading="loading">
     <PageHeader title="数据统计" />
 
+    <!-- 访问趋势（与赛道无关） -->
+    <el-card class="chart-card visit-card">
+      <template #header>
+        <div class="visit-header">
+          <span>近30天访问趋势</span>
+          <span class="visit-summary" v-if="visitSummary">
+            首页 {{ visitSummary.totalHomePv }} · 车型详情 {{ visitSummary.totalCarDetailPv }} · 合计 PV {{ visitSummary.totalPv }}
+          </span>
+        </div>
+      </template>
+      <div class="chart-wrap chart-wrap-lg">
+        <Line v-if="visitTrendData" :data="visitTrendData" :options="lineOptions" />
+        <div v-else class="empty-chart">暂无访问数据</div>
+      </div>
+    </el-card>
+
     <!-- 赛道筛选 -->
     <div class="filter-bar">
       <el-select v-model="selectedTrack" placeholder="全部赛道" clearable style="width: 200px" @change="fetchData">
@@ -53,13 +69,15 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Bar, Doughnut } from 'vue-chartjs'
+import { Bar, Doughnut, Line } from 'vue-chartjs'
 import {
   Chart as ChartJS,
   CategoryScale,
   LinearScale,
   BarElement,
   ArcElement,
+  PointElement,
+  LineElement,
   Title,
   Tooltip,
   Legend
@@ -68,7 +86,7 @@ import { statsApi } from '@/api/stats'
 import { trackApi } from '@/api/track'
 import PageHeader from '@/components/common/PageHeader.vue'
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Title, Tooltip, Legend)
+ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, PointElement, LineElement, Title, Tooltip, Legend)
 
 const loading = ref(false)
 const trackList = ref([])
@@ -77,6 +95,8 @@ const lapTimeData = ref(null)
 const horsepowerData = ref(null)
 const rankingData = ref(null)
 const fuelTypeData = ref(null)
+const visitTrendData = ref(null)
+const visitSummary = ref(null)
 
 const barOptions = {
   responsive: true,
@@ -93,6 +113,13 @@ const pieOptions = {
   responsive: true,
   maintainAspectRatio: false,
   plugins: { legend: { position: 'bottom' } }
+}
+const lineOptions = {
+  responsive: true,
+  maintainAspectRatio: false,
+  interaction: { mode: 'index', intersect: false },
+  plugins: { legend: { position: 'bottom' } },
+  scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
 }
 
 const chartColors = ['#409eff', '#67c23a', '#e6a23c', '#f56c6c', '#909399', '#b37feb', '#36cfc9', '#ff85c0']
@@ -143,6 +170,41 @@ function buildFuelTypeChart(dist) {
   }
 }
 
+function buildVisitChart(trend) {
+  if (!trend || trend.length === 0) { visitTrendData.value = null; return }
+  // 标签只显示 MM-DD
+  const labels = trend.map(d => d.date.slice(5))
+  visitTrendData.value = {
+    labels,
+    datasets: [
+      {
+        label: '访问量(PV)',
+        data: trend.map(d => d.pv),
+        borderColor: '#67c23a',
+        backgroundColor: 'rgba(103,194,58,0.15)',
+        tension: 0.3,
+        fill: true
+      },
+      {
+        label: '访客数(UV)',
+        data: trend.map(d => d.uv),
+        borderColor: '#e6a23c',
+        backgroundColor: 'rgba(230,162,60,0.15)',
+        tension: 0.3,
+        fill: true
+      }
+    ]
+  }
+}
+
+async function fetchVisitTrend() {
+  try {
+    const res = await statsApi.getVisitTrend({ days: 30 })
+    buildVisitChart(res.data.trend)
+    visitSummary.value = res.data.summary || null
+  } catch (e) { /* ignore */ }
+}
+
 async function fetchData() {
   loading.value = true
   try {
@@ -181,6 +243,7 @@ async function fetchTracks() {
 onMounted(async () => {
   await fetchTracks()
   fetchData()
+  fetchVisitTrend()
 })
 </script>
 
@@ -194,6 +257,24 @@ onMounted(async () => {
 .chart-wrap {
   height: 280px;
   position: relative;
+}
+.chart-wrap-lg {
+  height: 320px;
+}
+.visit-card {
+  margin-bottom: 20px;
+}
+.visit-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.visit-summary {
+  font-size: 12px;
+  color: #909399;
+  font-weight: 400;
 }
 .empty-chart {
   display: flex;

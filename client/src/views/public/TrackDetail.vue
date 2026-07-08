@@ -5,7 +5,8 @@
       <div class="kb-header-inner">
         <div class="kb-brand">
           <div class="kb-logo">
-            <span class="kb-logo-text">KBRACER</span>
+            <!-- <span class="kb-logo-text">KBRACER</span> -->
+             <img :src="kbLogo">
           </div>
           <div class="kb-title-area">
             <h1 class="kb-title">键盘车神<span class="kb-title-accent">教</span>圈速榜</h1>
@@ -235,6 +236,7 @@ import { recordApi } from '@/api/record'
 import { columnApi } from '@/api/column'
 import { formatLapTime } from '@/utils/format'
 import { CAR_LEVEL_GROUPS, matchLevel } from '@/utils/carLevel'
+import kbLogo from '@/assets/logo.png'
 
 const loading = ref(false)
 const trackList = ref([])
@@ -543,6 +545,10 @@ onMounted(async () => {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+.kb-logo img {
+  width: 64px;
+  height: 64px;
 }
 .kb-logo-text {
   font-size: 10px;

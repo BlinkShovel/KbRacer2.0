@@ -14,6 +14,7 @@ const statsController = require('../controllers/statsController');
 // 需认证路由
 router.get('/overview', auth, statsController.getOverview);
 router.get('/distribution', auth, statsController.getDistribution);
+router.get('/visits', auth, statsController.getVisitTrend);
 
 // 公开路由
 router.get('/ranking/:trackId', statsController.getRanking);

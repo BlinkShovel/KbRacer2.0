@@ -4,7 +4,10 @@
     <header class="kb-header">
       <div class="kb-header-inner">
         <div class="kb-brand">
-          <div class="kb-logo"><span class="kb-logo-text">KBRACER</span></div>
+          <div class="kb-logo">
+            <!-- <span class="kb-logo-text">KBRACER</span> -->
+             <img :src="kbLogo">
+          </div>
           <div class="kb-title-area">
             <h1 class="kb-title">键盘车神<span class="kb-title-accent">教</span>圈速榜</h1>
             <p class="kb-subtitle">传说中的偶像派车评人教主的真实圈速榜单</p>
@@ -85,6 +88,7 @@ import { useRouter, useRoute } from 'vue-router'
 import { recordApi } from '@/api/record'
 import { trackApi } from '@/api/track'
 import { formatLapTime } from '@/utils/format'
+import kbLogo from '@/assets/logo.png'
 
 const router = useRouter()
 const route = useRoute()
@@ -153,6 +157,10 @@ onMounted(() => { fetchData() })
   width: 64px; height: 64px; border-radius: 50%;
   background: #e91e8c;
   display: flex; align-items: center; justify-content: center;
+}
+.kb-logo img {
+  width: 64px;
+  height: 64px;
 }
 .kb-logo-text { font-size: 10px; font-weight: 800; color: #fff; }
 .kb-title { font-size: 28px; font-weight: 700; color: #fff; margin: 0; }

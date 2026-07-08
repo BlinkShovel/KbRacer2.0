@@ -30,6 +30,28 @@
       </el-col>
     </el-row>
 
+    <!-- 访问统计卡片 -->
+    <el-row :gutter="16" class="stat-cards">
+      <el-col :xs="8" :sm="8">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-value visit-pv">{{ overview.todayPv || 0 }}</div>
+          <div class="stat-label">今日访问量(PV)</div>
+        </el-card>
+      </el-col>
+      <el-col :xs="8" :sm="8">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-value visit-uv">{{ overview.todayUv || 0 }}</div>
+          <div class="stat-label">今日访客数(UV)</div>
+        </el-card>
+      </el-col>
+      <el-col :xs="8" :sm="8">
+        <el-card shadow="hover" class="stat-card">
+          <div class="stat-value visit-total">{{ overview.totalPv || 0 }}</div>
+          <div class="stat-label">累计访问量</div>
+        </el-card>
+      </el-col>
+    </el-row>
+
     <el-row :gutter="16">
       <!-- 最近操作 -->
       <el-col :xs="24" :sm="14">
@@ -118,6 +140,9 @@ onMounted(() => { fetchData() })
   font-weight: 700;
   color: #409eff;
 }
+.visit-pv { color: #67c23a; }
+.visit-uv { color: #e6a23c; }
+.visit-total { color: #b37feb; }
 .stat-label {
   font-size: 13px;
   color: #909399;

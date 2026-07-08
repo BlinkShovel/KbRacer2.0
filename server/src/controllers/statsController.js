@@ -5,7 +5,18 @@
 
 const LapRecord = require('../models/LapRecord');
 const Track = require('../models/Track');
+const VisitLog = require('../models/VisitLog');
 const { success, error } = require('../utils/response');
+
+// 访问统计聚合使用的时区（保证按“中国自然日”分组）
+const VISIT_TZ = 'Asia/Shanghai';
+
+/** 返回今日 00:00（服务器本地时间）起始 Date */
+function startOfToday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
 
 /**
  * GET /api/stats/overview
@@ -32,6 +43,14 @@ const getOverview = async (req, res, next) => {
       createdAt: { $gte: sevenDaysAgo },
     });
 
+    // 今日访问统计（PV / UV）与总 PV
+    const todayStart = startOfToday();
+    const [todayPv, todayUvAgg, totalPv] = await Promise.all([
+      VisitLog.countDocuments({ createdAt: { $gte: todayStart } }),
+      VisitLog.distinct('ip', { createdAt: { $gte: todayStart } }),
+      VisitLog.countDocuments({}),
+    ]);
+
     return success(res, {
       trackCount,
       recordCount,
@@ -42,6 +61,9 @@ const getOverview = async (req, res, next) => {
         createdAt: latestRecord.createdAt,
       } : null,
       recentImports,
+      todayPv,
+      todayUv: todayUvAgg.length,
+      totalPv,
     });
   } catch (err) {
     next(err);
@@ -215,9 +237,88 @@ const getDistribution = async (req, res, next) => {
   }
 };
 
+/**
+ * GET /api/stats/visits
+ * 近 N 天访问趋势（需认证）
+ * 返回每天的 PV/UV（总量）以及分页面 PV，用于折线图与分页面展示
+ * query: days（默认30，最大90）
+ */
+const getVisitTrend = async (req, res, next) => {
+  try {
+    let days = parseInt(req.query.days, 10) || 30;
+    if (days < 1) days = 1;
+    if (days > 90) days = 90;
+
+    const start = new Date();
+    start.setHours(0, 0, 0, 0);
+    start.setDate(start.getDate() - (days - 1));
+
+    // 按天 + 页面聚合：PV=计数，UV=IP 去重
+    const raw = await VisitLog.aggregate([
+      { $match: { createdAt: { $gte: start } } },
+      {
+        $group: {
+          _id: {
+            date: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: VISIT_TZ } },
+            page: '$page',
+          },
+          pv: { $sum: 1 },
+          ips: { $addToSet: '$ip' },
+        },
+      },
+    ]);
+
+    // 组织为按天的连续序列（补零）
+    const dayMap = {};
+    for (let i = 0; i < days; i += 1) {
+      const d = new Date(start);
+      d.setDate(start.getDate() + i);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      dayMap[key] = {
+        date: key,
+        pv: 0,
+        uvSet: new Set(),
+        home: 0,
+        car_detail: 0,
+      };
+    }
+
+    raw.forEach((r) => {
+      const { date, page } = r._id;
+      const day = dayMap[date];
+      if (!day) return;
+      day.pv += r.pv;
+      if (page === 'home' || page === 'car_detail') day[page] += r.pv;
+      (r.ips || []).forEach((ip) => day.uvSet.add(ip));
+    });
+
+    const trend = Object.values(dayMap).map((d) => ({
+      date: d.date,
+      pv: d.pv,
+      uv: d.uvSet.size,
+      homePv: d.home,
+      carDetailPv: d.car_detail,
+    }));
+
+    // 汇总
+    const totalPv = trend.reduce((s, d) => s + d.pv, 0);
+    const totalHomePv = trend.reduce((s, d) => s + d.homePv, 0);
+    const totalCarDetailPv = trend.reduce((s, d) => s + d.carDetailPv, 0);
+
+    return success(res, {
+      days,
+      trend,
+      summary: { totalPv, totalHomePv, totalCarDetailPv },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
 module.exports = {
   getOverview,
   getRanking,
   getCompare,
   getDistribution,
+  getVisitTrend,
 };
