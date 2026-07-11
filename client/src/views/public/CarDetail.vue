@@ -78,6 +78,7 @@
 
     <footer class="kb-footer">
       <div class="kb-copyright">键盘车神教圈速榜 © 2026</div>
+      <div class="kb-copyright">京ICP备2026041853号-1</div>
     </footer>
   </div>
 </template>
