@@ -66,7 +66,9 @@
         <div class="header-right">
           <el-dropdown @command="handleCommand">
             <span class="user-dropdown">
-              <el-icon><UserFilled /></el-icon>
+              <el-avatar :size="28" :src="userStore.userInfo?.avatar" class="user-avatar">
+                <el-icon><UserFilled /></el-icon>
+              </el-avatar>
               <span class="username">{{ userStore.userInfo?.nickname || userStore.userInfo?.username || '管理员' }}</span>
               <el-icon><ArrowDown /></el-icon>
             </span>
@@ -215,10 +217,15 @@ function handleCommand(command) {
 .user-dropdown {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   cursor: pointer;
   color: #606266;
   font-size: 14px;
+}
+
+.user-avatar {
+  flex-shrink: 0;
+  background-color: #409eff;
 }
 
 .user-dropdown:hover {

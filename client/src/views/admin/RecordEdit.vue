@@ -28,14 +28,19 @@
       </el-form-item>
 
       <el-row :gutter="16">
-        <el-col :span="12">
+        <el-col :span="8">
           <el-form-item label="售价(万元)" prop="price">
             <el-input-number v-model="form.price" :min="0" :precision="1" style="width: 100%" />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="8">
           <el-form-item label="马力展示文案" prop="horsepowerText">
             <el-input v-model="form.horsepowerText" placeholder="如 200+30（选填，自动计算数值）" @blur="onHorsepowerTextBlur" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item label="马力（用于排序）">
+            <el-input :model-value="horsepowerDisplay" disabled placeholder="根据文案自动计算" />
           </el-form-item>
         </el-col>
       </el-row>
@@ -198,12 +203,12 @@
         <el-row :gutter="20">
           <el-col :span="12">
             <el-form-item label="创建时间">
-              <el-input :model-value="formatDate(timestamps.createdAt)" readonly />
+              <el-input :model-value="formatDate(timestamps.createdAt)" disabled />
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="修改时间">
-              <el-input :model-value="formatDate(timestamps.updatedAt)" readonly />
+              <el-input :model-value="formatDate(timestamps.updatedAt)" disabled />
             </el-form-item>
           </el-col>
         </el-row>
@@ -287,6 +292,14 @@ async function fetchCountries() {
 function handleTrackChange() {
   // 切换赛道时不需要额外操作，仅记录 trackId
 }
+
+// 马力：根据“马力展示文案”实时提取所有数字求和（仅展示，不可编辑）
+const horsepowerDisplay = computed(() => {
+  if (!form.horsepowerText) return ''
+  const nums = String(form.horsepowerText).match(/\d+(\.\d+)?/g)
+  if (!nums) return ''
+  return nums.reduce((sum, n) => sum + parseFloat(n), 0)
+})
 
 function onHorsepowerTextBlur() {
   // 从马力文本中自动提取数值（提取所有数字求和）
