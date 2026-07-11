@@ -54,6 +54,7 @@
           <span class="kb-pk-title">PK 对比 ({{ pinnedRecords.length }})</span>
           <button class="kb-pk-clear" @click="clearPins">清空</button>
         </div>
+        <div class="kb-pk-table-wrap">
         <table class="kb-table">
           <thead>
             <tr>
@@ -87,6 +88,7 @@
             </tr>
           </tbody>
         </table>
+        </div>
       </div>
 
       <div class="kb-table-wrap">
@@ -472,7 +474,7 @@ async function fetchAllRecords() {
       sortBy: 'lapTimeSeconds',
       sortOrder: 'asc',
       isPublished: true
-    })
+    }, { headers: { 'X-Visit-Source': 'public' } })
     allRecords.value = (res.data.list || []).map(r => ({
       ...r,
       // isMod 空值规范化为“原厂”
@@ -847,6 +849,10 @@ onMounted(async () => {
 }
 .kb-pk-section .kb-table {
   margin: 0;
+}
+.kb-pk-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
 }
 .kb-row-pk td {
   font-weight: 600;

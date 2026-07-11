@@ -15,6 +15,9 @@ const visitTracker = require('./src/middleware/visitTracker');
 
 const app = express();
 
+// 信任反向代理（nginx），使 req.ip 取到真实客户端 IP（用于 UV 去重）
+app.set('trust proxy', 1);
+
 // 连接 MongoDB
 connectDB();
 

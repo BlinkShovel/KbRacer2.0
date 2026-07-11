@@ -192,6 +192,22 @@
       <el-form-item label="是否发布" prop="isPublished">
         <el-switch v-model="form.isPublished" />
       </el-form-item>
+
+      <template v-if="isEdit">
+        <el-divider content-position="left">记录信息</el-divider>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item label="创建时间">
+              <el-input :model-value="formatDate(timestamps.createdAt)" readonly />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="修改时间">
+              <el-input :model-value="formatDate(timestamps.updatedAt)" readonly />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </template>
     </el-form>
   </div>
 </template>
@@ -205,7 +221,7 @@ import { recordApi } from '@/api/record'
 import { trackApi } from '@/api/track'
 import { uploadApi } from '@/api/upload'
 import { countryApi } from '@/api/country'
-import { formatLapTime } from '@/utils/format'
+import { formatLapTime, formatDate } from '@/utils/format'
 import { CAR_LEVEL_GROUPS } from '@/utils/carLevel'
 import PageHeader from '@/components/common/PageHeader.vue'
 
@@ -218,6 +234,8 @@ const saving = ref(false)
 const formRef = ref(null)
 const trackList = ref([])
 const countryList = ref([])
+// 只读时间戳（独立于 form，避免污染提交体）
+const timestamps = reactive({ createdAt: '', updatedAt: '' })
 
 const form = reactive({
   trackId: '',
@@ -326,6 +344,8 @@ async function fetchRecord() {
     Object.keys(form).forEach(key => {
       if (data[key] !== undefined) form[key] = data[key]
     })
+    timestamps.createdAt = data.createdAt
+    timestamps.updatedAt = data.updatedAt
     // 兼容旧数据：horsepowerText 为空时用 horsepower 数值填充
     if (!form.horsepowerText && form.horsepower != null) {
       form.horsepowerText = String(form.horsepower)

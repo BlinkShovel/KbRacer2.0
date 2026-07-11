@@ -1,8 +1,8 @@
 import request from './request'
 
 export const recordApi = {
-  getRecords: (params) => request.get('/records', { params }),
-  getRecord: (id) => request.get(`/records/${id}`),
+  getRecords: (params, config = {}) => request.get('/records', { params, ...config }),
+  getRecord: (id, config = {}) => request.get(`/records/${id}`, config),
   createRecord: (data) => request.post('/records', data),
   updateRecord: (id, data) => request.put(`/records/${id}`, data),
   deleteRecord: (id) => request.delete(`/records/${id}`),

@@ -51,7 +51,13 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="160" align="center" fixed="right">
+      <el-table-column label="创建时间" width="150" align="center">
+        <template #default="{ row }">{{ formatDate(row.createdAt) }}</template>
+      </el-table-column>
+      <el-table-column label="修改时间" width="150" align="center">
+        <template #default="{ row }">{{ formatDate(row.updatedAt) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="240" align="center" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="router.push(`/admin/records/${row._id}/edit`)">编辑</el-button>
           <el-button type="primary" link @click="handleTogglePublish(row)">
@@ -91,7 +97,7 @@ import { Plus, Download } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { recordApi } from '@/api/record'
 import { trackApi } from '@/api/track'
-import { formatLapTime } from '@/utils/format'
+import { formatLapTime, formatDate } from '@/utils/format'
 import PageHeader from '@/components/common/PageHeader.vue'
 import SearchInput from '@/components/common/SearchInput.vue'
 

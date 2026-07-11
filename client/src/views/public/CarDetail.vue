@@ -101,7 +101,7 @@ const crossTrackRecords = ref([])
 async function fetchData() {
   loading.value = true
   try {
-    const res = await recordApi.getRecord(route.params.recordId)
+    const res = await recordApi.getRecord(route.params.recordId, { headers: { 'X-Visit-Source': 'public' } })
     record.value = res.data
 
     const tracksRes = await trackApi.getTracks({ pageSize: 100, isActive: true })
