@@ -119,6 +119,7 @@
             <el-checkbox v-model="fieldForm.filterable">可筛选</el-checkbox>
             <el-checkbox v-model="fieldForm.required">必填</el-checkbox>
             <el-checkbox v-model="fieldForm.isVisible">前端显示</el-checkbox>
+            <el-checkbox v-model="fieldForm.enableValueMap">自定义值映射</el-checkbox>
           </div>
         </el-form-item>
         <!-- tag/select/rating 类型的选项 -->
@@ -130,6 +131,19 @@
               <el-button type="danger" link size="small" @click="fieldForm.options.splice(i, 1)">删除</el-button>
             </div>
             <el-button type="primary" link size="small" @click="fieldForm.options.push({ label: '', value: '' })">+ 添加选项</el-button>
+          </div>
+        </el-form-item>
+        <!-- 自定义值映射：原始值 → 显示文字（如改装程度 0/1/2/3 → 原厂/轻度/…） -->
+        <el-form-item label="值映射" v-if="fieldForm.enableValueMap">
+          <div class="options-editor">
+            <div class="map-hint">原始值需与数据一致（如 0、1、-1），命中后前台展示对应文字，未命中则显示原值</div>
+            <div v-for="(opt, i) in fieldForm.options" :key="i" class="option-row">
+              <el-input v-model="opt.value" placeholder="原始值" size="small" style="width: 110px" />
+              <span class="map-arrow">→</span>
+              <el-input v-model="opt.label" placeholder="显示文字" size="small" style="width: 110px" />
+              <el-button type="danger" link size="small" @click="fieldForm.options.splice(i, 1)">删除</el-button>
+            </div>
+            <el-button type="primary" link size="small" @click="fieldForm.options.push({ value: '', label: '' })">+ 添加映射</el-button>
           </div>
         </el-form-item>
       </el-form>
@@ -202,7 +216,7 @@ const fieldEditIndex = ref(null)
 const fieldForm = reactive({
   key: '', label: '', type: 'text', width: 0, sortable: false,
   filterable: false, required: false, isVisible: true, sortOrder: 0,
-  options: [], unit: ''
+  options: [], unit: '', enableValueMap: false
 })
 
 // 筛选器编辑
@@ -233,11 +247,12 @@ function openFieldDialog(index) {
   if (index !== null) {
     Object.assign(fieldForm, JSON.parse(JSON.stringify(fields.value[index])))
     fieldForm.options = JSON.parse(JSON.stringify(fields.value[index].options || []))
+    fieldForm.enableValueMap = fields.value[index].enableValueMap || false
   } else {
     Object.assign(fieldForm, {
       key: '', label: '', type: 'text', width: 0, sortable: false,
       filterable: false, required: false, isVisible: true, sortOrder: fields.value.length + 1,
-      options: [], unit: ''
+      options: [], unit: '', enableValueMap: false
     })
   }
   fieldDialogVisible.value = true
@@ -369,5 +384,15 @@ onMounted(() => { fetchData() })
   align-items: center;
   gap: 8px;
   margin-bottom: 8px;
+}
+.map-hint {
+  font-size: 12px;
+  color: #909399;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+.map-arrow {
+  color: #909399;
+  font-weight: bold;
 }
 </style>

@@ -158,6 +158,10 @@
                 >{{ row.linkTitle || '查看' }}</a>
                 <!-- 图片 -->
                 <img v-else-if="col.type === 'image' && row[col.key]" :src="row[col.key]" class="cell-img" />
+                <!-- 自定义值映射（如改装程度 0/1/2/3 → 原厂/轻度/…） -->
+                <span v-else-if="col.enableValueMap && col.options && col.options.length">
+                  {{ mapFieldValue(col, row[col.key]) }}
+                </span>
                 <!-- 数字+单位 -->
                 <span v-else-if="col.type === 'number'">
                   {{ row[col.key] ?? '--' }}<span v-if="row[col.key] != null && col.unit" class="cell-unit">{{ col.unit }}</span>
@@ -259,6 +263,13 @@ const pinnedIds = ref(new Set()) // PK 对比行 ID 集合
 const visibleColumns = computed(() =>
   (columnConfig.value.fields || []).filter(f => f.isVisible).sort((a, b) => a.sortOrder - b.sortOrder)
 )
+
+/** 自定义值映射：按字段 options 将原始值映射为展示文字，未命中返回原值 */
+function mapFieldValue(col, val) {
+  if (val === null || val === undefined || val === '') return '--'
+  const hit = (col.options || []).find(o => String(o.value) === String(val))
+  return hit ? hit.label : String(val)
+}
 
 /** PK 固定行（从 allRecords 中提取） */
 const pinnedRecords = computed(() =>
