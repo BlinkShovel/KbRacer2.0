@@ -35,7 +35,7 @@
         </el-col>
         <el-col :span="8">
           <el-form-item label="马力展示文案" prop="horsepowerText">
-            <el-input v-model="form.horsepowerText" placeholder="如 200+30（选填，自动计算数值）" @blur="onHorsepowerTextBlur" />
+            <el-input v-model="form.horsepowerText" placeholder="如 200+30（选填，自动计算数值）" />
           </el-form-item>
         </el-col>
         <el-col :span="8">
@@ -115,17 +115,6 @@
           </el-form-item>
         </el-col>
         <el-col :span="8">
-          <el-form-item label="改装" prop="isMod">
-            <el-select v-model="form.isMod" placeholder="原厂/改装" clearable style="width: 100%">
-              <el-option label="原厂" value="原厂" />
-              <el-option label="改装" value="改装" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="16">
-        <el-col :span="8">
           <el-form-item label="动力" prop="fuelType">
             <el-select v-model="form.fuelType" placeholder="油/电" clearable style="width: 100%">
               <el-option label="油" value="油" />
@@ -133,6 +122,9 @@
             </el-select>
           </el-form-item>
         </el-col>
+      </el-row>
+
+      <el-row :gutter="16">
         <el-col :span="8">
           <el-form-item label="产地" prop="origin">
             <el-select v-model="form.origin" placeholder="选择产地" clearable style="width: 100%">
@@ -218,7 +210,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { Plus } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
@@ -257,7 +249,6 @@ const form = reactive({
   modLevel: null,
   carCategory: '',
   carSubCategory: '',
-  isMod: '',
   fuelType: '',
   origin: '',
   countryId: '',
@@ -301,15 +292,10 @@ const horsepowerDisplay = computed(() => {
   return nums.reduce((sum, n) => sum + parseFloat(n), 0)
 })
 
-function onHorsepowerTextBlur() {
-  // 从马力文本中自动提取数值（提取所有数字求和）
-  if (form.horsepowerText) {
-    const nums = form.horsepowerText.match(/\d+(\.\d+)?/g)
-    if (nums) {
-      form.horsepower = nums.reduce((sum, n) => sum + parseFloat(n), 0)
-    }
-  }
-}
+// 将展示值同步到 form.horsepower，保证提交时已包含求和结果
+watch(horsepowerDisplay, (val) => {
+  form.horsepower = val === '' ? null : Number(val)
+}, { immediate: true })
 
 function beforeUpload(file) {
   const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type)

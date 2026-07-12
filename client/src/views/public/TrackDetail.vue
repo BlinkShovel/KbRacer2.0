@@ -265,21 +265,43 @@ const pinnedRecords = computed(() =>
   allRecords.value.filter(r => pinnedIds.value.has(r._id))
 )
 
+/** 是否改装筛选项标准配置（兑底，防止 DB 配置缺失或过期） */
+const MOD_LEVEL_STANDARD_OPTIONS = [
+  { label: '改装', value: '>0' },
+  { label: '原厂', value: '<=0' },
+  { label: '轻度改装', value: 1 },
+  { label: '中度改装', value: 2 },
+  { label: '赛化改装', value: 3 },
+]
+
 /**
  * 筛选项配置：优先使用配置中的选项，再从实际数据中补充唯一值
  */
 const allFilters = computed(() => {
   const filterConfigs = columnConfig.value.filters || []
+  // 特殊语义字段：只用配置中的选项，不补充实际数据
+  const NO_DATA_SUPPLEMENT = new Set(['modLevel', 'carCategory', 'carSubCategory'])
   return filterConfigs.map(f => {
-    // 从配置中获取预设选项
-    const configOpts = (f.options || []).map(o => String(o.value))
-    // 从实际数据中提取唯一值
-    const dataVals = [...new Set(allRecords.value.map(r => r[f.fieldKey]).filter(v => v != null && v !== ''))].map(String)
-    // 合并（配置优先，数据补充）
-    const allVals = [...new Set([...configOpts, ...dataVals])].sort()
-    const options = allVals.map(v => ({ label: v, value: v }))
+    // modLevel 兑底：DB 未迁移或配置缺失时使用标准 5 项
+    let sourceOpts = f.options || []
+    if (f.fieldKey === 'modLevel' && sourceOpts.length === 0) {
+      sourceOpts = MOD_LEVEL_STANDARD_OPTIONS
+    }
+    // 配置中的预设选项（保留原始 label 与 value 类型）
+    const configOpts = sourceOpts.map(o => ({ label: o.label, value: o.value }))
+    // 特殊字段不从实际数据补充，避免语义重复项（如 0 / -1 与 "原厂" 共存）
+    let options = configOpts
+    if (!NO_DATA_SUPPLEMENT.has(f.fieldKey)) {
+      const configValSet = new Set(configOpts.map(o => String(o.value)))
+      const dataVals = [...new Set(
+        allRecords.value
+          .map(r => r[f.fieldKey])
+          .filter(v => v != null && v !== '' && !configValSet.has(String(v)))
+      )].map(v => ({ label: String(v), value: v }))
+      options = [...configOpts, ...dataVals]
+    }
     return { ...f, options }
-  }).filter(f => f.options.length > 0 && !['carCategory', 'carSubCategory'].includes(f.fieldKey))
+  }).filter(f => f.options.length > 0 && !['carCategory', 'carSubCategory', 'isMod'].includes(f.fieldKey))
 })
 
 const hasActiveFilters = computed(() => {
@@ -304,11 +326,34 @@ const tableData = computed(() => {
     })
   }
 
-  // 筛选过滤
+  // 筛选过滤（数值字段兑底比较；支持 '>N' / '<=N' 范围值）
   const filters = filterValues.value
   for (const [key, val] of Object.entries(filters)) {
-    if (!val) continue
-    data = data.filter(r => String(r[key]) === String(val))
+    if (val === '' || val === null || val === undefined) continue
+    const valStr = String(val)
+    let isRange = false, rangeOp = '', rangeNum = 0
+    if (typeof val === 'string') {
+      if (valStr.startsWith('>')) {
+        const n = Number(valStr.slice(1))
+        if (!Number.isNaN(n)) { isRange = true; rangeOp = '>'; rangeNum = n }
+      } else if (valStr.startsWith('<=')) {
+        const n = Number(valStr.slice(2))
+        if (!Number.isNaN(n)) { isRange = true; rangeOp = '<='; rangeNum = n }
+      }
+    }
+    const valNum = isRange ? NaN : Number(valStr)
+    const isNumeric = !isRange && !Number.isNaN(valNum)
+    data = data.filter(r => {
+      const rv = r[key]
+      if (rv === null || rv === undefined || rv === '') return false
+      if (isRange) {
+        const rvNum = typeof rv === 'number' ? rv : Number(rv)
+        if (Number.isNaN(rvNum)) return false
+        return rangeOp === '>' ? rvNum > rangeNum : rvNum <= rangeNum
+      }
+      if (isNumeric && typeof rv === 'number') return rv === valNum
+      return String(rv) === valStr
+    })
   }
 
   // 级别分组联动筛选
@@ -475,11 +520,7 @@ async function fetchAllRecords() {
       sortOrder: 'asc',
       isPublished: true
     }, { headers: { 'X-Visit-Source': 'public' } })
-    allRecords.value = (res.data.list || []).map(r => ({
-      ...r,
-      // isMod 空值规范化为“原厂”
-      isMod: r.isMod || '原厂',
-    }))
+    allRecords.value = res.data.list || []
     // 数据加载后初始化筛选项
     const filters = columnConfig.value.filters || []
     const init = {}

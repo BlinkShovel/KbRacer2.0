@@ -13,7 +13,7 @@
             <p class="kb-subtitle">传说中的偶像派车评人教主的真实圈速榜单</p>
           </div>
         </div>
-        <button class="kb-back-btn" @click="router.push('/')">← 返回首页</button>
+        <button class="kb-back-btn" @click="router.back()">← 返回</button>
       </div>
     </header>
 
@@ -29,10 +29,10 @@
             <span v-if="record.carCategory" class="car-tag">{{ record.carCategory }}</span>
             <span v-if="record.origin" class="car-tag">{{ record.origin }}</span>
             <span v-if="record.fuelType" class="car-tag">{{ record.fuelType }}</span>
-            <span v-if="record.isMod" class="car-tag">{{ record.isMod }}</span>
+            <span v-if="record.modLevel !== null && record.modLevel !== undefined" class="car-tag">{{ record.modLevel <= 0 ? '原厂' : '改装' }}</span>
           </div>
           <div class="car-meta">
-            <span v-if="record.horsepower">马力: {{ record.horsepower }}Ps</span>
+            <span v-if="record.horsepowerText || record.horsepower">马力: {{ record.horsepowerText || record.horsepower }}Ps</span>
             <span v-if="record.price">售价: {{ record.price }}万</span>
           </div>
         </div>
@@ -59,7 +59,7 @@
                 <td colspan="7" class="kb-empty">暂无其他赛道记录</td>
               </tr>
               <tr v-for="(row, i) in crossTrackRecords" :key="i" :class="i < 4 ? 'kb-row-top' : 'kb-row-normal'">
-                <td><a href="javascript:void(0)" class="track-link" @click="router.push('/')">{{ row.trackName }}</a></td>
+                <td><a href="javascript:void(0)" class="track-link" @click="router.push(`/?track=${row.trackId}`)">{{ row.trackName }}</a></td>
                 <td class="kb-cell-lap">{{ formatLapTime(row.lapTimeSeconds) }}</td>
                 <td class="kb-cell-rank">{{ row.rank }}</td>
                 <td>{{ row.horsepower ?? '--' }}</td>
@@ -109,22 +109,23 @@ async function fetchData() {
     const trackMap = {}
     tracks.forEach(t => { trackMap[t._id] = t.name })
 
-    const allRecords = []
-    for (const track of tracks) {
+    // 并发请求所有赛道的记录（避免 N+1 串行）
+    const results = await Promise.all(tracks.map(async (track) => {
       try {
         const rRes = await recordApi.getRecords({
           trackId: track._id,
-          keyword: record.value.carName,
-          pageSize: 100,
+          pageSize: 1000,
           isPublished: true
         })
         const list = rRes.data.list || []
-        list.filter(r => r.carName === record.value.carName).forEach(r => {
-          allRecords.push({ ...r, trackName: trackMap[r.trackId] || '未知赛道' })
-        })
-      } catch (e) { /* ignore */ }
-    }
-    crossTrackRecords.value = allRecords
+        return list
+          .filter(r => r.carName === record.value.carName)
+          .map(r => ({ ...r, trackName: trackMap[r.trackId] || '未知赛道' }))
+      } catch (e) {
+        return []
+      }
+    }))
+    crossTrackRecords.value = results.flat()
   } catch (e) { /* ignore */ } finally {
     loading.value = false
   }

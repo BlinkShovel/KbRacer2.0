@@ -6,6 +6,7 @@
 const LapRecord = require('../models/LapRecord');
 const Track = require('../models/Track');
 const VisitLog = require('../models/VisitLog');
+const mongoose = require('mongoose');
 const { success, error } = require('../utils/response');
 
 // 访问统计聚合使用的时区（保证按“中国自然日”分组）
@@ -164,7 +165,9 @@ const getDistribution = async (req, res, next) => {
 
     const matchStage = { isPublished: true };
     if (trackId) {
-      matchStage.trackId = Track.ObjectId.isValid(trackId) ? new require('mongoose').Types.ObjectId(trackId) : trackId;
+      matchStage.trackId = mongoose.Types.ObjectId.isValid(trackId)
+        ? new mongoose.Types.ObjectId(trackId)
+        : trackId;
     }
 
     // 圈速分布（按10秒区间分组）

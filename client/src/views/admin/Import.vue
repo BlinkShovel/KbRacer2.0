@@ -56,7 +56,12 @@
           <el-table-column label="圈速" width="100">
             <template #default="{ row }">{{ row.lapTimeSeconds ? formatLapTime(row.lapTimeSeconds) : '-' }}</template>
           </el-table-column>
-          <el-table-column prop="horsepower" label="马力" width="80" />
+          <el-table-column label="马力" min-width="140">
+            <template #default="{ row }">
+              <span v-if="row.horsepowerText">{{ row.horsepowerText }} ({{ row.horsepower ?? '' }})</span>
+              <span v-else>{{ row.horsepower ?? '-' }}</span>
+            </template>
+          </el-table-column>
           <el-table-column prop="price" label="售价" width="80" />
           <el-table-column prop="tire" label="轮胎" min-width="100" />
           <el-table-column prop="powertrain" label="动力总成" min-width="100" />
@@ -167,8 +172,10 @@ function mapRecord(item) {
     '排名': ['rank', 'num'], 'rank': ['rank', 'num'],
     '车型': ['carName', 'str'], 'carName': ['carName', 'str'], 'car': ['carName', 'str'],
     '售价(万)': ['price', 'num'], '售价': ['price', 'num'], 'price': ['price', 'num'],
-    '马力(Ps)': ['horsepower', 'num'], '马力': ['horsepower', 'num'],
-    'horsepower': ['horsepower', 'num'], 'hp': ['horsepower', 'num'], 'hp_content': ['horsepower', 'num'],
+    '马力(Ps)': ['horsepower', 'num'], '马力数值': ['horsepower', 'num'],
+    'horsepower': ['horsepower', 'num'],
+    '马力展示': ['horsepowerText', 'str'], '马力文案': ['horsepowerText', 'str'],
+    'hp_content': ['horsepowerText', 'str'], 'horsepowerText': ['horsepowerText', 'str'],
     '圈速': ['lapTimeSeconds', 'lap'], 'lapTimeSeconds': ['lapTimeSeconds', 'lap'],
     'speed': ['lapTimeSeconds', 'lap'], 'lapTime': ['lapTimeSeconds', 'lap'],
     '轮胎': ['tire', 'str'], 'tire': ['tire', 'str'], 'tyre': ['tire', 'str'],
@@ -179,7 +186,6 @@ function mapRecord(item) {
     '0-100': ['acceleration0100', 'num'], '0-100加速': ['acceleration0100', 'num'],
     'acceleration0100': ['acceleration0100', 'num'], 'accelerate': ['acceleration0100', 'num'],
     '改装程度': ['modLevel', 'num'], 'modLevel': ['modLevel', 'num'], 'mods': ['modLevel', 'num'],
-    '是否改装': ['isMod', 'str'], 'isMod': ['isMod', 'str'],
     '链接': ['link', 'str'], 'link': ['link', 'str'],
     '链接标题': ['linkTitle', 'str'], 'linkTitle': ['linkTitle', 'str'], 'Btitle': ['linkTitle', 'str'],
     'BID': ['link', 'bilibili'],

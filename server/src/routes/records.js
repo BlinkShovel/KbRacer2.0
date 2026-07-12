@@ -43,6 +43,8 @@ const importUpload = multer({
 
 // 公开路由
 router.get('/', recordController.getAll);
+// 注意：静态路径 /export 必须在 /:id 前注册，避免被动态参数路由截胡
+router.get('/export/:trackId', auth, recordController.exportRecords);
 router.get('/:id', recordController.getById);
 
 // 需认证路由 - 批量操作（必须在 /:id 路由之前注册，避免被 /:id 拦截）
@@ -50,7 +52,6 @@ router.post('/batch', auth, recordController.batchCreate);
 router.put('/batch', auth, recordController.batchUpdate);
 router.delete('/batch', auth, recordController.batchDelete);
 router.post('/import', auth, importUpload.single('file'), recordController.importRecords);
-router.get('/export/:trackId', auth, recordController.exportRecords);
 
 // 需认证路由 - 单条操作
 router.post('/', auth, recordController.create);

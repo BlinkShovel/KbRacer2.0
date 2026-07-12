@@ -87,7 +87,7 @@ const getAll = async (req, res, next) => {
     const { page, pageSize, skip, limit } = parsePagination(req.query);
     const {
       keyword, sortBy, sortOrder,
-      carCategory, carSubCategory, isMod, fuelType, origin,
+      carCategory, carSubCategory, modLevel, fuelType, origin,
       minLapTime, maxLapTime, isPublished,
     } = req.query;
 
@@ -98,7 +98,10 @@ const getAll = async (req, res, next) => {
     }
     if (carCategory) query.carCategory = carCategory;
     if (carSubCategory) query.carSubCategory = carSubCategory;
-    if (isMod) query.isMod = isMod;
+    if (modLevel !== undefined && modLevel !== '') {
+      const level = Number(modLevel);
+      if (!Number.isNaN(level)) query.modLevel = level;
+    }
     if (fuelType) query.fuelType = fuelType;
     if (origin) query.origin = origin;
     if (isPublished !== undefined) query.isPublished = isPublished === 'true';

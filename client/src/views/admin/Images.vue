@@ -125,7 +125,7 @@ async function fetchImages() {
     if (categoryFilter.value) params.category = categoryFilter.value
     const res = await uploadApi.getImages(params)
     images.value = res.data.list || []
-    total.value = res.data.total || 0
+    total.value = res.data.pagination?.total || 0
   } catch (e) { /* ignore */ } finally {
     loading.value = false
   }

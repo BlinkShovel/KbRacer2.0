@@ -38,8 +38,11 @@
           {{ formatLapTime(row.lapTimeSeconds) }}
         </template>
       </el-table-column>
-      <el-table-column prop="horsepower" label="马力(Ps)" width="100" align="center">
-        <template #default="{ row }">{{ row.horsepower ?? '-' }}</template>
+      <el-table-column label="马力" width="140" align="center">
+        <template #default="{ row }">
+          <span v-if="row.horsepowerText">{{ row.horsepowerText }}<span v-if="row.horsepower" class="hp-num"> ({{ row.horsepower }})</span></span>
+          <span v-else>{{ row.horsepower ?? '-' }}</span>
+        </template>
       </el-table-column>
       <el-table-column prop="trackName" label="赛道" width="120">
         <template #default="{ row }">{{ trackMap[row.trackId] || '-' }}</template>
